@@ -260,8 +260,9 @@ public class QueriesTests(PostgresFixture fixture)
 
         var rows = await new WeeklyHighlightQueries(context).GetAsync(weekStart, weekEnd, default);
 
-        Assert.Equal(anna.Name, rows.Single(r => r.Key == WeeklyHighlights.MostWinsKey).HolderName);
-        Assert.Equal(ivan.Name, rows.Single(r => r.Key == WeeklyHighlights.MostLossesKey).HolderName);
+        var tied = string.Join(", ", new[] { anna.Name, ivan.Name }.OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(tied, rows.Single(r => r.Key == WeeklyHighlights.MostWinsKey).HolderName);
+        Assert.Equal(tied, rows.Single(r => r.Key == WeeklyHighlights.MostLossesKey).HolderName);
         Assert.Equal(anna.Name, rows.Single(r => r.Key == WeeklyHighlights.MostX01WinsKey).HolderName);
         Assert.Equal(ivan.Name, rows.Single(r => r.Key == WeeklyHighlights.MostHighestTotalWinsKey).HolderName);
         Assert.Equal(ivan.Name, rows.Single(r => r.Key == WeeklyHighlights.BestVisitKey).HolderName);

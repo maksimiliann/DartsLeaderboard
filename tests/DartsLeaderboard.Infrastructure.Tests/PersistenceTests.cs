@@ -87,16 +87,15 @@ public class PersistenceTests(PostgresFixture fixture)
         await matches.AddAsync(match, default);
         await matches.SaveChangesAsync(default);
 
-        match.RecordThrow(60, Now);
-        await matches.SaveChangesAsync(default);
-
         // Второе устройство прочитало матч до записи и пишет тот же раунд заново.
         await using var secondContext = fixture.CreateContext();
         var secondMatches = new MatchRepository(secondContext);
         var sameMatch = (await secondMatches.GetAsync(match.Id, default))!;
-        sameMatch.UndoLastThrow();
+
+        match.RecordThrow(60, Now);
+        await matches.SaveChangesAsync(default);
+
         sameMatch.RecordThrow(20, Now);
-        secondContext.Entry(sameMatch.Throws[0]).State = EntityState.Added;
 
         await Assert.ThrowsAsync<MatchConflictException>(() => secondMatches.SaveChangesAsync(default));
     }
