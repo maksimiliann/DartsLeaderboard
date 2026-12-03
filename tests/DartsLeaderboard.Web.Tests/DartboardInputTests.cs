@@ -126,6 +126,11 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
         component.Find("[data-dart=x3-20]").Click();
 
         Assert.Equal(180, Sum(submitted));
+        Assert.All(submitted!, dart =>
+        {
+            Assert.Equal(DartRingDto.Triple, dart.Zone!.Value.Ring);
+            Assert.Equal(20, dart.Zone.Value.Sector);
+        });
     }
 
     [Fact]
@@ -158,10 +163,15 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
         Assert.Equal(0, Sum(submitted));
         Assert.Equal(3, submitted!.Count);
         Assert.All(submitted, dart => Assert.False(dart.IsDouble));
+        Assert.All(submitted, dart =>
+        {
+            Assert.Equal(DartRingDto.Miss, dart.Zone!.Value.Ring);
+            Assert.Equal(20, dart.Zone.Value.Sector);
+        });
     }
 
     [Fact]
-    public void RemainingExceededOnFirstDart_SubmitsZero()
+    public void RemainingExceededOnFirstDart_SubmitsTheDart()
     {
         IReadOnlyList<ThrowDartDto>? submitted = null;
         var component = Render<DartboardInput>(parameters => parameters
@@ -170,11 +180,15 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
 
         component.Find("[data-dart=x3-20]").Click();
 
-        Assert.Equal(0, Sum(submitted));
+        var dart = Assert.Single(submitted!);
+        Assert.Equal(60, dart.Points);
+        Assert.False(dart.IsDouble);
+        Assert.Equal(DartRingDto.Triple, dart.Zone!.Value.Ring);
+        Assert.Equal(20, dart.Zone.Value.Sector);
     }
 
     [Fact]
-    public void VisitWouldLeaveOne_SubmitsZero()
+    public void VisitWouldLeaveOne_SubmitsTheDart()
     {
         IReadOnlyList<ThrowDartDto>? submitted = null;
         var component = Render<DartboardInput>(parameters => parameters
@@ -183,11 +197,14 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
 
         component.Find("[data-dart=x1i-20]").Click();
 
-        Assert.Equal(0, Sum(submitted));
+        var dart = Assert.Single(submitted!);
+        Assert.Equal(20, dart.Points);
+        Assert.Equal(DartRingDto.Single, dart.Zone!.Value.Ring);
+        Assert.Equal(20, dart.Zone.Value.Sector);
     }
 
     [Fact]
-    public void SingleOnRemaining_SubmitsZero()
+    public void SingleOnRemaining_SubmitsTheDart()
     {
         IReadOnlyList<ThrowDartDto>? submitted = null;
         var component = Render<DartboardInput>(parameters => parameters
@@ -196,7 +213,50 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
 
         component.Find("[data-dart=x1i-20]").Click();
 
-        Assert.Equal(0, Sum(submitted));
+        var dart = Assert.Single(submitted!);
+        Assert.Equal(20, dart.Points);
+        Assert.Equal(DartRingDto.Single, dart.Zone!.Value.Ring);
+    }
+
+    [Fact]
+    public async Task SubmitVisit_ParsesZoneId()
+    {
+        IReadOnlyList<ThrowDartDto>? submitted = null;
+        var component = Render<DartboardInput>(parameters => parameters
+            .Add(p => p.OnSubmit, darts => submitted = darts));
+
+        await component.InvokeAsync(() => component.Instance.SubmitVisit(
+        [
+            new DartHitPayload { Points = 60, IsDouble = false, ZoneId = "x3-20" }
+        ]));
+
+        var dart = Assert.Single(submitted!);
+        Assert.Equal(60, dart.Points);
+        Assert.Equal(DartRingDto.Triple, dart.Zone!.Value.Ring);
+        Assert.Equal(20, dart.Zone.Value.Sector);
+    }
+
+    [Fact]
+    public void SectorSingle_SubmitsOuterAndInnerAsOneZone()
+    {
+        IReadOnlyList<ThrowDartDto>? submitted = null;
+        var component = Render<DartboardInput>(parameters => parameters
+            .Add(p => p.OnSubmit, darts => submitted = darts));
+
+        component.Find("[data-sector=20]").Click();
+        component.Find("[data-testid=ring-single]").Click();
+        component.Find("[data-sector=20]").Click();
+        component.Find("[data-testid=ring-single]").Click();
+        component.Find("[data-sector=20]").Click();
+        component.Find("[data-testid=ring-single]").Click();
+
+        Assert.Equal(3, submitted!.Count);
+        Assert.All(submitted, dart =>
+        {
+            Assert.Equal(20, dart.Points);
+            Assert.Equal(DartRingDto.Single, dart.Zone!.Value.Ring);
+            Assert.Equal(20, dart.Zone.Value.Sector);
+        });
     }
 
     [Fact]
@@ -211,6 +271,8 @@ public class DartboardInputTests : BunitContext, IAsyncLifetime
 
         Assert.Equal(40, Sum(submitted));
         Assert.True(submitted!.Single().IsDouble);
+        Assert.Equal(DartRingDto.Double, submitted!.Single().Zone!.Value.Ring);
+        Assert.Equal(20, submitted!.Single().Zone!.Value.Sector);
     }
 
     [Fact]

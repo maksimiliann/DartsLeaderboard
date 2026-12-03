@@ -312,7 +312,7 @@
         _hitIds.Clear();
         _lastHitId = null;
         _selectedSector = null;
-        var payload = (darts ?? []).Select(dart => new ThrowDartDto(dart.Points, dart.IsDouble)).ToList();
+        var payload = (darts ?? []).Select(dart => DartZoneIds.ToDto(dart.Points, dart.IsDouble, dart.ZoneId)).ToList();
         return OnSubmit.InvokeAsync(payload);
     }
 
@@ -428,18 +428,20 @@
 
     private Task FinishBust()
     {
+        var darts = CurrentDtos();
         _visit.Bust();
-        return Finish([]);
+        return Finish(darts);
     }
 
     private Task FinishVisit()
     {
-        var darts = _visit.Darts
-            .Select(dart => new ThrowDartDto(dart.Points, dart.IsDouble))
-            .ToList();
+        var darts = CurrentDtos();
         _visit.TakeSum();
         return Finish(darts);
     }
+
+    private List<ThrowDartDto> CurrentDtos() =>
+        _visit.Darts.Select((dart, index) => DartZoneIds.ToDto(dart.Points, dart.IsDouble, _hitIds[index])).ToList();
 
     private async Task Finish(IReadOnlyList<ThrowDartDto> darts)
     {

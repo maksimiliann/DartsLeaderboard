@@ -143,10 +143,11 @@ window.dartboardInput = (function () {
             if (remaining !== null) {
                 const result = evaluate(remaining, visit);
                 if (result === "bust") {
+                    const thrown = visit.slice();
                     visit = [];
                     lastHitId = null;
                     render();
-                    finish([]);
+                    finish(thrown);
                     return;
                 }
 
@@ -184,7 +185,7 @@ window.dartboardInput = (function () {
             render();
             try {
                 await dotNet.invokeMethodAsync("SubmitVisit", darts.map(function (dart) {
-                    return { points: dart.points, isDouble: dart.isDouble };
+                    return { points: dart.points, isDouble: dart.isDouble, zoneId: dart.id };
                 }));
                 visit = [];
                 lastHitId = null;

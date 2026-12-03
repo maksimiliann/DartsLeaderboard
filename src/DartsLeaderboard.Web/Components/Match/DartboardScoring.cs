@@ -64,6 +64,8 @@ public sealed class DartHitPayload
     public int Points { get; set; }
 
     public bool IsDouble { get; set; }
+
+    public string? ZoneId { get; set; }
 }
 
 public enum X01VisitResult
