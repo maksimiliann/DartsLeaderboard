@@ -49,8 +49,8 @@ public class ThrowHeatmapTests : BunitContext, IAsyncLifetime
         Assert.Equal(2, singles.Count);
         Assert.All(singles, slice => Assert.Equal("rgb(0, 0, 255)", slice.GetAttribute("data-heat")));
         Assert.Equal("", bare.GetAttribute("data-heat"));
-        Assert.Equal("#f2f2f2", bare.GetAttribute("fill"));
-        Assert.Equal("#2c2c2c", bare.GetAttribute("stroke"));
+        Assert.Equal("var(--mud-palette-background)", bare.GetAttribute("fill"));
+        Assert.Equal("var(--mud-palette-text-primary)", bare.GetAttribute("stroke"));
         Assert.Contains("Трипл 20 · 4", component.Markup);
         Assert.Contains(ThrowHeatmapColor.LegendGradient, component.Find("[data-testid=heatmap-legend]").GetAttribute("style"));
     }

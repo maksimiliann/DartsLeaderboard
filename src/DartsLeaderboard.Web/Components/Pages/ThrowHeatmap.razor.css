@@ -5,11 +5,11 @@
 .heatmap-board {
     width: 100%;
     height: auto;
-    background: #f2f2f2;
+    background: var(--mud-palette-background);
 }
 
 .heatmap-legend {
     width: 1rem;
     height: 15rem;
-    border: 1px solid #2c2c2c;
+    border: 1px solid var(--mud-palette-text-primary);
 }

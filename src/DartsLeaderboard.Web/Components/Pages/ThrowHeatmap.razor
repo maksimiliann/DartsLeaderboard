@@ -25,19 +25,19 @@
                     {
                         <path d="@slice.Path"
                               fill="@Fill(slice.Ring, slice.Sector)"
-                              stroke="#2c2c2c"
+                              stroke="@BoardLine"
                               data-zone="@ZoneKey(slice.Ring, slice.Sector)"
                               data-heat="@Heat(slice.Ring, slice.Sector)">
                             <title>@ThrowHeatmapLabel.For(slice.Ring, slice.Sector, CountOf(slice.Ring, slice.Sector))</title>
                         </path>
                     }
                     <circle cx="@F(DartboardLayout.Cx)" cy="@F(DartboardLayout.Cy)" r="@F(DartboardLayout.R25)"
-                            fill="@Fill(DartRingDto.OuterBull, null)" stroke="#2c2c2c"
+                            fill="@Fill(DartRingDto.OuterBull, null)" stroke="@BoardLine"
                             data-zone="OuterBull" data-heat="@Heat(DartRingDto.OuterBull, null)">
                         <title>@ThrowHeatmapLabel.For(DartRingDto.OuterBull, null, CountOf(DartRingDto.OuterBull, null))</title>
                     </circle>
                     <circle cx="@F(DartboardLayout.Cx)" cy="@F(DartboardLayout.Cy)" r="@F(DartboardLayout.R50)"
-                            fill="@Fill(DartRingDto.InnerBull, null)" stroke="#2c2c2c"
+                            fill="@Fill(DartRingDto.InnerBull, null)" stroke="@BoardLine"
                             data-zone="InnerBull" data-heat="@Heat(DartRingDto.InnerBull, null)">
                         <title>@ThrowHeatmapLabel.For(DartRingDto.InnerBull, null, CountOf(DartRingDto.InnerBull, null))</title>
                     </circle>
@@ -127,8 +127,12 @@
     private int CountOf(DartRingDto ring, int? sector) =>
         Heatmap.Zones.FirstOrDefault(zone => zone.Ring == ring && zone.Sector == sector)?.Count ?? 0;
 
+    private const string BoardBackground = "var(--mud-palette-background)";
+
+    private const string BoardLine = "var(--mud-palette-text-primary)";
+
     private string Fill(DartRingDto ring, int? sector) =>
-        ThrowHeatmapColor.For(CountOf(ring, sector), MinCount, MaxCount) ?? "#f2f2f2";
+        ThrowHeatmapColor.For(CountOf(ring, sector), MinCount, MaxCount) ?? BoardBackground;
 
     private string Heat(DartRingDto ring, int? sector) =>
         ThrowHeatmapColor.For(CountOf(ring, sector), MinCount, MaxCount) ?? "";
