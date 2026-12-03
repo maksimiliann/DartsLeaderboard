@@ -54,6 +54,11 @@ public sealed class Match
             return Result<Throw>.Failure(DomainErrorCode.MatchNotInProgress);
         }
 
+        if (RejectZones(darts) is { } zoneError)
+        {
+            return zoneError;
+        }
+
         var points = darts.Count == 0 ? 0 : darts.Sum(dart => dart.Points);
         if (points < 0 || points > Throw.MaxPoints || darts.Any(dart => dart.Points < 0 || dart.Points > Throw.MaxPoints))
         {
@@ -73,7 +78,8 @@ public sealed class Match
             participant.Id,
             CurrentRoundNumber,
             rules.NormalizeVisit(this, participant, darts),
-            now);
+            now,
+            darts);
         _throws.Add(recorded);
 
         var outcome = rules.Evaluate(this);
@@ -85,6 +91,43 @@ public sealed class Match
         }
 
         return Result<Throw>.Success(recorded);
+    }
+
+    private static Result<Throw>? RejectZones(IReadOnlyList<VisitDart> darts)
+    {
+        if (darts.Count > 3)
+        {
+            return Result<Throw>.Failure(DomainErrorCode.InvalidDartZone);
+        }
+
+        var zoned = darts.Count(dart => dart.Zone is not null);
+        if (zoned != 0 && zoned != darts.Count)
+        {
+            return Result<Throw>.Failure(DomainErrorCode.InvalidDartZone);
+        }
+
+        if (zoned > 0 && darts.Any(dart => !ZoneMatches(dart)))
+        {
+            return Result<Throw>.Failure(DomainErrorCode.InvalidDartZone);
+        }
+
+        return null;
+    }
+
+    private static bool ZoneMatches(VisitDart dart)
+    {
+        var zone = dart.Zone!.Value;
+        var sector = zone.Sector;
+        return zone.Ring switch
+        {
+            DartRing.Single => sector is >= 1 and <= 20 && dart.Points == sector && !dart.IsDouble,
+            DartRing.Double => sector is >= 1 and <= 20 && dart.Points == sector * 2 && dart.IsDouble,
+            DartRing.Triple => sector is >= 1 and <= 20 && dart.Points == sector * 3 && !dart.IsDouble,
+            DartRing.Miss => sector is >= 1 and <= 20 && dart.Points == 0 && !dart.IsDouble,
+            DartRing.OuterBull => sector is null && dart.Points == 25 && !dart.IsDouble,
+            DartRing.InnerBull => sector is null && dart.Points == 50 && dart.IsDouble,
+            _ => false
+        };
     }
 
     public Result UndoLastThrow()

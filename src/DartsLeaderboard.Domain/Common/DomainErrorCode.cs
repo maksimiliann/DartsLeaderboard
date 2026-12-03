@@ -16,5 +16,6 @@ public enum DomainErrorCode
     PointsExceedRemaining,
     NoThrowsToUndo,
     RoundAlreadyRecorded,
-    InvalidWinArchiveCount
+    InvalidWinArchiveCount,
+    InvalidDartZone
 }
