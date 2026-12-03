@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<GetWinArchiveService>();
         services.AddScoped<SaveWinArchiveService>();
         services.AddScoped<GetWeeklyHighlightsService>();
+        services.AddScoped<GetThrowHeatmapService>();
 
         return services;
     }

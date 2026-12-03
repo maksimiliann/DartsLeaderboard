@@ -418,4 +418,64 @@ public class QueriesTests(PostgresFixture fixture)
         Assert.Equal(third.Name, losses.HolderName);
         Assert.Equal("2", losses.Value);
     }
+
+    [Fact]
+    public async Task ThrowHeatmap_GroupsZonesAndIgnoresStatusModeAndZonelessVisits()
+    {
+        await using var context = fixture.CreateContext();
+        var players = new PlayerRepository(context);
+        var anna = Player.Create(UniqueName(), Now).Value!;
+        var boris = Player.Create(UniqueName(), Now).Value!;
+        await players.AddAsync(anna, default);
+        await players.AddAsync(boris, default);
+        await players.SaveChangesAsync(default);
+
+        var matches = new MatchRepository(context);
+        var inProgress = Match.Start(MatchSettings.X01(301), new[] { anna.Id, boris.Id }, Now).Value!;
+        var finished = Match.Start(MatchSettings.X01(40), new[] { anna.Id, boris.Id }, Now).Value!;
+        var abandoned = Match.Start(MatchSettings.HighestTotal(5), new[] { anna.Id, boris.Id }, Now).Value!;
+        await matches.AddAsync(inProgress, default);
+        await matches.AddAsync(finished, default);
+        await matches.AddAsync(abandoned, default);
+        await matches.SaveChangesAsync(default);
+
+        inProgress.RecordThrow(
+            [
+                new VisitDart(60, false, new DartZone(20, DartRing.Triple)),
+                new VisitDart(60, false, new DartZone(20, DartRing.Triple)),
+                new VisitDart(20, false, new DartZone(20, DartRing.Single))
+            ],
+            Now);
+        inProgress.RecordThrow(
+            [new VisitDart(0, false, new DartZone(5, DartRing.Miss))],
+            Now);
+        finished.RecordThrow(
+            [new VisitDart(40, true, new DartZone(20, DartRing.Double))],
+            Now);
+        abandoned.RecordThrow(26, Now);
+        abandoned.RecordThrow(
+            [new VisitDart(1, false, new DartZone(1, DartRing.Single))],
+            Now);
+        abandoned.Abandon(Now);
+        await matches.SaveChangesAsync(default);
+
+        var queries = new ThrowHeatmapQueries(context);
+        var all = await queries.GetAsync(null, default);
+        var annaMap = await queries.GetAsync(anna.Id, default);
+        var nobody = await queries.GetAsync(-1, default);
+
+        Assert.Equal(6, all.TotalDarts);
+        Assert.Equal(2, Count(all, 20, DartRingDto.Triple));
+        Assert.Equal(1, Count(all, 20, DartRingDto.Single));
+        Assert.Equal(1, Count(all, 5, DartRingDto.Miss));
+        Assert.Equal(1, Count(all, 20, DartRingDto.Double));
+        Assert.Equal(1, Count(all, 1, DartRingDto.Single));
+        Assert.Equal(4, annaMap.TotalDarts);
+        Assert.Equal(0, Count(annaMap, 5, DartRingDto.Miss));
+        Assert.Equal(0, nobody.TotalDarts);
+        Assert.Empty(nobody.Zones);
+    }
+
+    private static int Count(ThrowHeatmapDto map, int? sector, DartRingDto ring) =>
+        map.Zones.SingleOrDefault(zone => zone.Sector == sector && zone.Ring == ring)?.Count ?? 0;
 }

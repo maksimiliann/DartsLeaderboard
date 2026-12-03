@@ -33,6 +33,12 @@ internal sealed class StubWeeklyHighlightQueries : IWeeklyHighlightQueries
         Task.FromResult<IReadOnlyList<WeeklyHighlightDto>>(Array.Empty<WeeklyHighlightDto>());
 }
 
+internal sealed class StubThrowHeatmapQueries : IThrowHeatmapQueries
+{
+    public Task<ThrowHeatmapDto> GetAsync(int? playerId, CancellationToken cancellationToken) =>
+        Task.FromResult(new ThrowHeatmapDto(0, Array.Empty<ThrowHeatmapZoneDto>()));
+}
+
 internal sealed class StubMatchQueries : IMatchQueries
 {
     public Task<IReadOnlyList<MatchListItemDto>> ListAsync(MatchListFilter filter, CancellationToken cancellationToken) =>

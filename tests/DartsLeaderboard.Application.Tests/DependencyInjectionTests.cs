@@ -24,6 +24,7 @@ public class DependencyInjectionTests
         services.AddSingleton<IMatchQueries, StubMatchQueries>();
         services.AddSingleton<IWinArchiveQueries, StubWinArchiveQueries>();
         services.AddSingleton<IWeeklyHighlightQueries, StubWeeklyHighlightQueries>();
+        services.AddSingleton<IThrowHeatmapQueries, StubThrowHeatmapQueries>();
 
         using var provider = services.BuildServiceProvider(validateScopes: true);
         using var scope = provider.CreateScope();
@@ -43,5 +44,6 @@ public class DependencyInjectionTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<GetWinArchiveService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<SaveWinArchiveService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<GetWeeklyHighlightsService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<GetThrowHeatmapService>());
     }
 }

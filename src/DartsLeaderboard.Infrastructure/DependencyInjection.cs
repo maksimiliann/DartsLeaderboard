@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IMatchQueries, MatchQueries>();
         services.AddScoped<IWinArchiveQueries, WinArchiveQueries>();
         services.AddScoped<IWeeklyHighlightQueries, WeeklyHighlightQueries>();
+        services.AddScoped<IThrowHeatmapQueries, ThrowHeatmapQueries>();
 
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IMatchNotifier, InMemoryMatchNotifier>();
