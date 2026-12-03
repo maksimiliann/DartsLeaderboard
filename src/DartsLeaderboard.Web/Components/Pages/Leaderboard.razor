@@ -6,6 +6,7 @@
 @inject IDialogService DialogService
 @inject GetWeeklyHighlightsService HighlightsService
 @inject NavigationManager Navigation
+@inject GetThrowHeatmapService HeatmapService
 
 <PageTitle>Лидерборд</PageTitle>
 
@@ -48,6 +49,11 @@
     </MudTable>
 </MudPaper>
 
+@if (!_loading)
+{
+    <ThrowHeatmap Players="_rows" Heatmap="_heatmap" PlayerChanged="ChangeHeatmapPlayer" />
+}
+
 @if (_unfinished.Count > 0)
 {
     <MudText Typo="Typo.h6" Class="mb-2">Незавершённые матчи</MudText>
@@ -80,6 +86,7 @@
     private IReadOnlyList<LeaderboardRowDto> _rows = Array.Empty<LeaderboardRowDto>();
     private IReadOnlyList<ClubRecordDto> _records = Array.Empty<ClubRecordDto>();
     private IReadOnlyList<MatchListItemDto> _unfinished = Array.Empty<MatchListItemDto>();
+    private ThrowHeatmapDto _heatmap = new(0, []);
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
@@ -87,7 +94,13 @@
         _rows = await LeaderboardService.ExecuteAsync();
         _records = await RecordsService.ExecuteAsync();
         _unfinished = await MatchListService.ExecuteAsync(MatchListFilter.InProgress);
+        _heatmap = await HeatmapService.ExecuteAsync(null);
         _loading = false;
+    }
+
+    public async Task ChangeHeatmapPlayer(int? playerId)
+    {
+        _heatmap = await HeatmapService.ExecuteAsync(playerId);
     }
 
     private async Task OpenWeekHighlights()

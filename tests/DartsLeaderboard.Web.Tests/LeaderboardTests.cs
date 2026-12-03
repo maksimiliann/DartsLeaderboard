@@ -10,6 +10,8 @@ namespace DartsLeaderboard.Web.Tests;
 
 public class LeaderboardTests : BunitContext, IAsyncLifetime
 {
+    private readonly RecordingHeatmapQueries _heatmap = new();
+
     public LeaderboardTests()
     {
         Services.AddMudServices();
@@ -20,6 +22,8 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
         Services.AddSingleton<IClock, LeaderboardTestClock>();
         Services.AddSingleton<IWeeklyHighlightQueries, EmptyWeeklyHighlightQueries>();
         Services.AddSingleton<GetWeeklyHighlightsService>();
+        Services.AddSingleton<IThrowHeatmapQueries>(_heatmap);
+        Services.AddSingleton<GetThrowHeatmapService>();
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -33,6 +37,30 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
 
         var button = page.Find("[data-testid=week-highlights]");
         Assert.Contains("Итоги недели", button.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Heatmap_LoadsForEveryoneAndRefetchesOnlyTheMap()
+    {
+        var page = Render<Leaderboard>();
+
+        Assert.Contains("Попаданий с зонами пока нет", page.Markup, StringComparison.Ordinal);
+        Assert.Equal(new int?[] { null }, _heatmap.Requests);
+
+        await page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(4));
+
+        Assert.Equal(new int?[] { null, 4 }, _heatmap.Requests);
+    }
+
+    private sealed class RecordingHeatmapQueries : IThrowHeatmapQueries
+    {
+        public List<int?> Requests { get; } = [];
+
+        public Task<ThrowHeatmapDto> GetAsync(int? playerId, CancellationToken cancellationToken)
+        {
+            Requests.Add(playerId);
+            return Task.FromResult(new ThrowHeatmapDto(0, Array.Empty<ThrowHeatmapZoneDto>()));
+        }
     }
 
     private sealed class EmptyLeaderboardQueries : ILeaderboardQueries

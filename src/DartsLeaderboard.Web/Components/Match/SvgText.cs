@@ -17,6 +17,14 @@ public sealed class SvgText : ComponentBase
 
     [Parameter] public string? Fill { get; set; }
 
+    [Parameter] public string? Stroke { get; set; }
+
+    [Parameter] public string? StrokeWidth { get; set; }
+
+    [Parameter] public string? PaintOrder { get; set; }
+
+    [Parameter] public string? FontSize { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -32,7 +40,27 @@ public sealed class SvgText : ComponentBase
             builder.AddAttribute(6, "fill", Fill);
         }
 
-        builder.AddContent(7, ChildContent);
+        if (Stroke is not null)
+        {
+            builder.AddAttribute(7, "stroke", Stroke);
+        }
+
+        if (StrokeWidth is not null)
+        {
+            builder.AddAttribute(8, "stroke-width", StrokeWidth);
+        }
+
+        if (PaintOrder is not null)
+        {
+            builder.AddAttribute(9, "paint-order", PaintOrder);
+        }
+
+        if (FontSize is not null)
+        {
+            builder.AddAttribute(10, "font-size", FontSize);
+        }
+
+        builder.AddContent(11, ChildContent);
         builder.CloseElement();
     }
 }

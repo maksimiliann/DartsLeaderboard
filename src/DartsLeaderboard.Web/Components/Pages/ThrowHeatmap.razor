@@ -1,0 +1,145 @@
+@using DartsLeaderboard.Web.Components.Match
+
+<MudStack Spacing="2" Class="mb-6">
+    <MudText Typo="Typo.h6">Тепловая карта</MudText>
+    <MudSelect T="int" Label="Игрок" Value="_playerId" ValueChanged="SelectPlayer" Style="max-width: 20rem">
+        <MudSelectItem T="int" Value="0">Все игроки</MudSelectItem>
+        @foreach (var player in Players)
+        {
+            <MudSelectItem T="int" Value="@player.PlayerId">@player.PlayerName</MudSelectItem>
+        }
+    </MudSelect>
+
+    @if (Heatmap.TotalDarts == 0)
+    {
+        <MudText Typo="Typo.body2" data-testid="heatmap-empty">Попаданий с зонами пока нет</MudText>
+    }
+    else
+    {
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+            <div class="heatmap-frame">
+                <svg class="heatmap-board" data-testid="throw-heatmap-board"
+                     viewBox="0 0 @((int)DartboardLayout.ViewBox) @((int)DartboardLayout.ViewBox)"
+                     role="img" aria-label="Тепловая карта бросков">
+                    @foreach (var slice in Slices)
+                    {
+                        <path d="@slice.Path"
+                              fill="@Fill(slice.Ring, slice.Sector)"
+                              stroke="#2c2c2c"
+                              data-zone="@ZoneKey(slice.Ring, slice.Sector)"
+                              data-heat="@Heat(slice.Ring, slice.Sector)">
+                            <title>@ThrowHeatmapLabel.For(slice.Ring, slice.Sector, CountOf(slice.Ring, slice.Sector))</title>
+                        </path>
+                    }
+                    <circle cx="@F(DartboardLayout.Cx)" cy="@F(DartboardLayout.Cy)" r="@F(DartboardLayout.R25)"
+                            fill="@Fill(DartRingDto.OuterBull, null)" stroke="#2c2c2c"
+                            data-zone="OuterBull" data-heat="@Heat(DartRingDto.OuterBull, null)">
+                        <title>@ThrowHeatmapLabel.For(DartRingDto.OuterBull, null, CountOf(DartRingDto.OuterBull, null))</title>
+                    </circle>
+                    <circle cx="@F(DartboardLayout.Cx)" cy="@F(DartboardLayout.Cy)" r="@F(DartboardLayout.R50)"
+                            fill="@Fill(DartRingDto.InnerBull, null)" stroke="#2c2c2c"
+                            data-zone="InnerBull" data-heat="@Heat(DartRingDto.InnerBull, null)">
+                        <title>@ThrowHeatmapLabel.For(DartRingDto.InnerBull, null, CountOf(DartRingDto.InnerBull, null))</title>
+                    </circle>
+                    @foreach (var number in Numbers)
+                    {
+                        <SvgText X="@number.X" Y="@number.Y" Fill="#ffffff" Stroke="#2c2c2c"
+                                 StrokeWidth="3" PaintOrder="stroke" FontSize="15">@number.Sector</SvgText>
+                    }
+                </svg>
+            </div>
+            <MudStack Spacing="1" AlignItems="AlignItems.Center">
+                <MudText Typo="Typo.caption">@MaxCount</MudText>
+                <div class="heatmap-legend" data-testid="heatmap-legend" style="@LegendStyle"></div>
+                @if (MinCount != MaxCount)
+                {
+                    <MudText Typo="Typo.caption">@MinCount</MudText>
+                }
+            </MudStack>
+        </MudStack>
+    }
+</MudStack>
+
+@code {
+    private static readonly (double Inner, double Outer, DartRingDto Ring)[] Bands =
+    [
+        (DartboardLayout.R25, DartboardLayout.RInnerSingle, DartRingDto.Single),
+        (DartboardLayout.RInnerSingle, DartboardLayout.RTriple, DartRingDto.Triple),
+        (DartboardLayout.RTriple, DartboardLayout.ROuterSingle, DartRingDto.Single),
+        (DartboardLayout.ROuterSingle, DartboardLayout.RDouble, DartRingDto.Double),
+        (DartboardLayout.RDouble, DartboardLayout.RMiss, DartRingDto.Miss)
+    ];
+
+    private int _playerId;
+
+    [Parameter] public IReadOnlyList<LeaderboardRowDto> Players { get; set; } = [];
+
+    [Parameter] public ThrowHeatmapDto Heatmap { get; set; } = new(0, []);
+
+    [Parameter] public EventCallback<int?> PlayerChanged { get; set; }
+
+    private int MinCount => Heatmap.Zones.Min(zone => zone.Count);
+
+    private int MaxCount => Heatmap.Zones.Max(zone => zone.Count);
+
+    private string LegendStyle => MinCount == MaxCount
+        ? "background: rgb(255, 0, 0)"
+        : $"background: {ThrowHeatmapColor.LegendGradient}";
+
+    public Task SelectPlayer(int playerId)
+    {
+        _playerId = playerId;
+        return PlayerChanged.InvokeAsync(playerId == 0 ? null : playerId);
+    }
+
+    private IEnumerable<HeatSlice> Slices
+    {
+        get
+        {
+            for (var index = 0; index < DartboardScoring.SectorOrder.Length; index++)
+            {
+                var sector = DartboardScoring.SectorOrder[index];
+                var center = -90 + index * 18;
+                foreach (var band in Bands)
+                {
+                    yield return new HeatSlice(
+                        sector,
+                        band.Ring,
+                        DartboardLayout.RingSlice(band.Inner, band.Outer, center - 9, center + 9));
+                }
+            }
+        }
+    }
+
+    private IEnumerable<HeatNumber> Numbers
+    {
+        get
+        {
+            for (var index = 0; index < DartboardScoring.SectorOrder.Length; index++)
+            {
+                var sector = DartboardScoring.SectorOrder[index];
+                var (x, y) = DartboardLayout.Polar(DartboardLayout.RLabel, -90 + index * 18);
+                yield return new HeatNumber(sector, F(x), F(y));
+            }
+        }
+    }
+
+    private int CountOf(DartRingDto ring, int? sector) =>
+        Heatmap.Zones.FirstOrDefault(zone => zone.Ring == ring && zone.Sector == sector)?.Count ?? 0;
+
+    private string Fill(DartRingDto ring, int? sector) =>
+        ThrowHeatmapColor.For(CountOf(ring, sector), MinCount, MaxCount) ?? "#f2f2f2";
+
+    private string Heat(DartRingDto ring, int? sector) =>
+        ThrowHeatmapColor.For(CountOf(ring, sector), MinCount, MaxCount) ?? "";
+
+    private static string ZoneKey(DartRingDto ring, int? sector) =>
+        sector is int value ? $"{ring}-{value}" : ring.ToString();
+
+    private static string F(double value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private readonly record struct HeatSlice(int Sector, DartRingDto Ring, string Path);
+
+    private readonly record struct HeatNumber(int Sector, string X, string Y);
+}
