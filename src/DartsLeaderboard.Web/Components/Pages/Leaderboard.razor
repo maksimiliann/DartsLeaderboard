@@ -88,6 +88,8 @@
     private IReadOnlyList<MatchListItemDto> _unfinished = Array.Empty<MatchListItemDto>();
     private ThrowHeatmapDto _heatmap = new(0, []);
     private bool _loading = true;
+    private readonly SemaphoreSlim _heatmapGate = new(1, 1);
+    private int _heatmapRequest;
 
     protected override async Task OnInitializedAsync()
     {
@@ -98,9 +100,23 @@
         _loading = false;
     }
 
+    // Контекст БД в схеме цепи один, поэтому запросы карты идут строго по очереди.
     public async Task ChangeHeatmapPlayer(int? playerId)
     {
-        _heatmap = await HeatmapService.ExecuteAsync(playerId);
+        var request = ++_heatmapRequest;
+        await _heatmapGate.WaitAsync();
+        try
+        {
+            var heatmap = await HeatmapService.ExecuteAsync(playerId);
+            if (request == _heatmapRequest)
+            {
+                _heatmap = heatmap;
+            }
+        }
+        finally
+        {
+            _heatmapGate.Release();
+        }
     }
 
     private async Task OpenWeekHighlights()

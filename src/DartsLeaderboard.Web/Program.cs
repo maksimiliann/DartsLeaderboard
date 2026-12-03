@@ -35,6 +35,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseAntiforgery();
+app.MapStaticAssets();
 app.MapPost("/api/speech", async (
     SpeechTextRequest request,
     SileroSpeechClient speech,
