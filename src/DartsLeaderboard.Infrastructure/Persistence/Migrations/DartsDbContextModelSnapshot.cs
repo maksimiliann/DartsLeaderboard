@@ -138,6 +138,40 @@ namespace DartsLeaderboard.Infrastructure.Persistence.Migrations
                     b.ToTable("throws", (string)null);
                 });
 
+            modelBuilder.Entity("DartsLeaderboard.Domain.Matches.ThrowDart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<int>("Ring")
+                        .HasColumnType("integer")
+                        .HasColumnName("ring");
+
+                    b.Property<int?>("Sector")
+                        .HasColumnType("integer")
+                        .HasColumnName("sector");
+
+                    b.Property<int>("ThrowId")
+                        .HasColumnType("integer")
+                        .HasColumnName("throw_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThrowId", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_throw_darts_throw_ordinal");
+
+                    b.ToTable("throw_darts", (string)null);
+                });
+
             modelBuilder.Entity("DartsLeaderboard.Domain.Players.Player", b =>
                 {
                     b.Property<int>("Id")
@@ -217,6 +251,15 @@ namespace DartsLeaderboard.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DartsLeaderboard.Domain.Matches.ThrowDart", b =>
+                {
+                    b.HasOne("DartsLeaderboard.Domain.Matches.Throw", null)
+                        .WithMany("Darts")
+                        .HasForeignKey("ThrowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DartsLeaderboard.Infrastructure.Persistence.Entities.PlayerWinArchive", b =>
                 {
                     b.HasOne("DartsLeaderboard.Domain.Players.Player", null)
@@ -231,6 +274,11 @@ namespace DartsLeaderboard.Infrastructure.Persistence.Migrations
                     b.Navigation("AllParticipants");
 
                     b.Navigation("AllThrows");
+                });
+
+            modelBuilder.Entity("DartsLeaderboard.Domain.Matches.Throw", b =>
+                {
+                    b.Navigation("Darts");
                 });
 #pragma warning restore 612, 618
         }

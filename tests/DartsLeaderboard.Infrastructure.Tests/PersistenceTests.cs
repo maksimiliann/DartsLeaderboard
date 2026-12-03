@@ -100,4 +100,51 @@ public class PersistenceTests(PostgresFixture fixture)
 
         await Assert.ThrowsAsync<MatchConflictException>(() => secondMatches.SaveChangesAsync(default));
     }
+
+    [Fact]
+    public async Task MatchRepository_RoundTripsDartZonesAndDeletesThemWithTheVisit()
+    {
+        int matchId;
+        int[] dartIds;
+
+        await using (var context = fixture.CreateContext())
+        {
+            var players = new PlayerRepository(context);
+            var first = Player.Create("Игрок-" + Guid.NewGuid().ToString("N")[..6], Now).Value!;
+            var second = Player.Create("Игрок-" + Guid.NewGuid().ToString("N")[..6], Now).Value!;
+            await players.AddAsync(first, default);
+            await players.AddAsync(second, default);
+            await players.SaveChangesAsync(default);
+
+            var matches = new MatchRepository(context);
+            var match = Match.Start(MatchSettings.X01(301), new[] { first.Id, second.Id }, Now).Value!;
+            await matches.AddAsync(match, default);
+            await matches.SaveChangesAsync(default);
+            match.RecordThrow(
+                [
+                    new VisitDart(20, false, new DartZone(20, DartRing.Single)),
+                    new VisitDart(60, false, new DartZone(20, DartRing.Triple))
+                ],
+                Now);
+            await matches.SaveChangesAsync(default);
+            matchId = match.Id;
+            dartIds = match.Throws[0].Darts.Select(dart => dart.Id).ToArray();
+        }
+
+        await using (var verify = fixture.CreateContext())
+        {
+            var restored = (await new MatchRepository(verify).GetAsync(matchId, default))!;
+            var darts = restored.Throws[0].Darts.OrderBy(dart => dart.Ordinal).ToList();
+            Assert.Equal((1, 20, DartRing.Single), (darts[0].Ordinal, darts[0].Sector, darts[0].Ring));
+            Assert.Equal((2, 20, DartRing.Triple), (darts[1].Ordinal, darts[1].Sector, darts[1].Ring));
+
+            restored.UndoLastThrow();
+            await new MatchRepository(verify).SaveChangesAsync(default);
+        }
+
+        await using var afterUndo = fixture.CreateContext();
+        var undone = (await new MatchRepository(afterUndo).GetAsync(matchId, default))!;
+        Assert.Empty(undone.Throws);
+        Assert.Empty(await afterUndo.Set<ThrowDart>().Where(dart => dartIds.Contains(dart.Id)).ToListAsync());
+    }
 }

@@ -14,6 +14,7 @@ public sealed class MatchRepository(DartsDbContext context) : IMatchRepository
             .Include(m => m.AllParticipants)
             .ThenInclude(p => p.Player)
             .Include(m => m.AllThrows)
+            .ThenInclude(t => t.Darts)
             .FirstOrDefaultAsync(m => m.Id == matchId, cancellationToken);
 
     public async Task AddAsync(Match match, CancellationToken cancellationToken) =>

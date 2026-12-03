@@ -25,5 +25,14 @@ public sealed class ThrowConfiguration : IEntityTypeConfiguration<Throw>
         builder.HasIndex(t => new { t.MatchId, t.ParticipantId, t.RoundNumber })
             .IsUnique()
             .HasDatabaseName("ix_throws_match_participant_round");
+
+        builder.HasMany(t => t.Darts)
+            .WithOne()
+            .HasForeignKey(dart => dart.ThrowId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(t => t.Darts)
+            .HasField("_darts")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
