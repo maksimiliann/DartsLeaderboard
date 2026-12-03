@@ -21,6 +21,7 @@ public static class ErrorText
         DomainErrorCode.NoThrowsToUndo => "Отменять нечего",
         DomainErrorCode.RoundAlreadyRecorded => "Раунд уже записан с другого устройства, состояние обновлено",
         DomainErrorCode.InvalidWinArchiveCount => "Количество побед в архиве не может быть отрицательным",
+        DomainErrorCode.InvalidDartZone => "Зона дротика не сходится с очками",
         _ => "Неизвестная ошибка"
     };
 }

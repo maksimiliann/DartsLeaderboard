@@ -25,7 +25,7 @@ public sealed class RecordThrowService(IMatchRepository matches, IClock clock, I
             return OperationResult<MatchStateDto>.Fail(DomainErrorCode.MatchNotFound);
         }
 
-        var visit = darts.Select(dart => new VisitDart(dart.Points, dart.IsDouble)).ToList();
+        var visit = darts.Select(dart => new VisitDart(dart.Points, dart.IsDouble, ToZone(dart.Zone))).ToList();
         var recorded = match.RecordThrow(visit, clock.UtcNow);
         if (!recorded.IsSuccess)
         {
@@ -45,4 +45,18 @@ public sealed class RecordThrowService(IMatchRepository matches, IClock clock, I
         notifier.NotifyChanged(matchId, state);
         return OperationResult<MatchStateDto>.Success(state);
     }
+
+    private static DartZone? ToZone(DartZoneDto? zone) =>
+        zone is { } value ? new DartZone(value.Sector, ToRing(value.Ring)) : null;
+
+    private static DartRing ToRing(DartRingDto ring) => ring switch
+    {
+        DartRingDto.Single => DartRing.Single,
+        DartRingDto.Double => DartRing.Double,
+        DartRingDto.Triple => DartRing.Triple,
+        DartRingDto.Miss => DartRing.Miss,
+        DartRingDto.OuterBull => DartRing.OuterBull,
+        DartRingDto.InnerBull => DartRing.InnerBull,
+        _ => throw new ArgumentOutOfRangeException(nameof(ring))
+    };
 }

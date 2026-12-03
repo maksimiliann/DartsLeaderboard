@@ -1,6 +1,8 @@
+using DartsLeaderboard.Application.Common;
 using DartsLeaderboard.Application.Contracts;
 using DartsLeaderboard.Application.Matches;
 using DartsLeaderboard.Application.Tests.Fakes;
+using DartsLeaderboard.Domain.Common;
 using DartsLeaderboard.Domain.Matches;
 
 namespace DartsLeaderboard.Application.Tests;
@@ -158,5 +160,31 @@ public class MatchServicesTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Максимум за 5 раундов", result.Value!.ModeTitle);
+    }
+
+    [Fact]
+    public async Task RecordThrow_ZonedBustKeepsDartsAndScoresZero()
+    {
+        var match = TestMatchBuilder.Create(MatchSettings.X01(50), "Максим", "Аня");
+        _matches.Seed(match);
+        var service = new RecordThrowService(_matches, _clock, _notifier);
+
+        var result = await service.ExecuteAsync(
+            match.Id,
+            [new ThrowDartDto(60, false, new DartZoneDto(20, DartRingDto.Triple))]);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, result.Value!.Rows[0].Cells[0].Points);
+        var dart = Assert.Single(match.Throws.Single().Darts);
+        Assert.Equal(DartRing.Triple, dart.Ring);
+        Assert.Equal(20, dart.Sector);
+    }
+
+    [Fact]
+    public void InvalidDartZone_HasRussianText()
+    {
+        Assert.Equal(
+            "Зона дротика не сходится с очками",
+            ErrorText.For(DomainErrorCode.InvalidDartZone));
     }
 }

@@ -1,6 +1,6 @@
 namespace DartsLeaderboard.Application.Contracts;
 
-public sealed record ThrowDartDto(int Points, bool IsDouble);
+public sealed record ThrowDartDto(int Points, bool IsDouble, DartZoneDto? Zone = null);
 
 public sealed record StatisticDto(string Name, string Value);
 
