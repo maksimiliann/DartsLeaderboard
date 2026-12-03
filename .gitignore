@@ -8,6 +8,7 @@ obj/
 .env
 
 .superpowers/
+.worktrees/
 
 .venv/
 __pycache__/
