@@ -100,6 +100,7 @@
                 </g>
             }
         </svg>
+        <div class="snow-layer" aria-hidden="true"></div>
         </div>
 
         @if (SectorInput)
@@ -294,7 +295,8 @@
                     player = PlayerName,
                     remaining = Remaining,
                     sectorInput = SectorInput,
-                    disabled = Disabled
+                    disabled = Disabled,
+                    holiday = HolidaySeason.IsActive
                 });
         }
         catch (JSException)

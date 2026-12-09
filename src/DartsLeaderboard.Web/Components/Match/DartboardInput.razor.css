@@ -2,6 +2,63 @@
     max-width: 780px;
 }
 
+.dartboard-frame {
+    position: relative;
+}
+
+.snow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+::deep .snowflake {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background:
+        linear-gradient(#f7fbff, #f7fbff) center / 1.2px 100% no-repeat,
+        linear-gradient(#f7fbff, #f7fbff) center / 100% 1.2px no-repeat;
+    filter:
+        drop-shadow(0 0 1px rgba(35, 55, 85, 0.75))
+        drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+    pointer-events: none;
+    animation-name: snow-fall;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+::deep .snowflake::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#f7fbff, #f7fbff) center / 1.2px 100% no-repeat,
+        linear-gradient(#f7fbff, #f7fbff) center / 100% 1.2px no-repeat;
+    transform: rotate(45deg);
+}
+
+@keyframes snow-fall {
+    0% {
+        opacity: 0.9;
+        transform: translate(-50%, -50%) rotate(var(--spin));
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(calc(var(--spin) + 50deg));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::deep .snowflake {
+        animation: none;
+        opacity: 0;
+    }
+}
+
 .dartboard-actions {
     width: 100%;
 }

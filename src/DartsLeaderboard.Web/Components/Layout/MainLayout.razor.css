@@ -7,3 +7,358 @@
         display: none;
     }
 }
+
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 100%;
+    width: 100%;
+}
+
+.ny-garland {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    height: 16px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ny-garland::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 10px;
+    right: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, #e7c56a 6%, #f6e2a8 50%, #e7c56a 94%, transparent);
+    box-shadow: 0 0 4px rgba(255, 214, 120, 0.55);
+}
+
+.ny-bulb-slot {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.ny-bulb {
+    position: relative;
+    width: 7px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 50%;
+    box-shadow:
+        inset 0 -2px 2px rgba(0, 0, 0, 0.28),
+        inset 0 2px 2px rgba(255, 255, 255, 0.72),
+        0 0 4px 1px currentColor,
+        0 0 8px 2px color-mix(in srgb, currentColor 60%, transparent);
+    animation-name: ny-twinkle;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.ny-bulb::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 1px;
+    height: 5px;
+    background: #e3c27a;
+    transform: translateX(-50%);
+}
+
+.ny-bulb::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1.5px;
+    width: 2.5px;
+    height: 2px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.ny-bulb-slot:nth-child(4n + 2) .ny-bulb {
+    margin-top: 2px;
+}
+
+.ny-bulb-slot:nth-child(4n + 2) .ny-bulb::before {
+    height: 2px;
+}
+
+.ny-bulb-slot:nth-child(4n + 3) .ny-bulb {
+    margin-top: 7px;
+}
+
+.ny-bulb-slot:nth-child(4n + 3) .ny-bulb::before {
+    height: 7px;
+}
+
+.ny-bulb-slot:nth-child(4n) .ny-bulb {
+    margin-top: 4px;
+}
+
+.ny-bulb-slot:nth-child(4n) .ny-bulb::before {
+    height: 4px;
+}
+
+.ny-red {
+    background: #ff3b30;
+    color: #ff3b30;
+}
+
+.ny-gold {
+    background: #ffd24a;
+    color: #ffd24a;
+}
+
+.ny-green {
+    background: #3ee07a;
+    color: #3ee07a;
+}
+
+.ny-blue {
+    background: #4dc3ff;
+    color: #4dc3ff;
+}
+
+.ny-warm {
+    background: #fff1c2;
+    color: #fff1c2;
+}
+
+.ny-tree {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-top: auto;
+    padding: 8px 8px 16px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ny-tree-snow {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 28px;
+    bottom: 12px;
+    left: 28px;
+    overflow: hidden;
+}
+
+.ny-tree-flake {
+    position: absolute;
+    top: 0;
+    background:
+        linear-gradient(#f7fbff, #f7fbff) center / 1.1px 100% no-repeat,
+        linear-gradient(#f7fbff, #f7fbff) center / 100% 1.1px no-repeat;
+    filter: drop-shadow(0 0 1px rgba(35, 55, 85, 0.7));
+    animation-name: ny-tree-snow-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+.ny-tree-flake::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#f7fbff, #f7fbff) center / 1.1px 100% no-repeat,
+        linear-gradient(#f7fbff, #f7fbff) center / 100% 1.1px no-repeat;
+    transform: rotate(45deg);
+}
+
+@keyframes ny-tree-snow-fall {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, -12px, 0) rotate(0deg);
+    }
+
+    12% {
+        opacity: 0.95;
+    }
+
+    100% {
+        opacity: 0.15;
+        transform: translate3d(var(--dx), 168px, 0) rotate(70deg);
+    }
+}
+
+.ny-tree-svg {
+    width: 118px;
+    height: auto;
+    overflow: visible;
+}
+
+.ny-star {
+    fill: #ffd76a;
+    filter: drop-shadow(0 0 3px #ffd76a);
+    animation: ny-star 2.6s ease-in-out infinite;
+}
+
+.ny-tier-1 {
+    fill: #239446;
+}
+
+.ny-tier-2 {
+    fill: #1b7d3c;
+}
+
+.ny-tier-3 {
+    fill: #146b32;
+}
+
+.ny-trunk {
+    fill: #6b3f22;
+}
+
+.ny-pot {
+    fill: #8a4e28;
+}
+
+.ny-tree-wire {
+    fill: none;
+    stroke: #e7c56a;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ny-tree-light {
+    animation: ny-glow 1.8s ease-in-out infinite;
+}
+
+.ny-tree-light.ny-red {
+    fill: #ff3b30;
+    filter: drop-shadow(0 0 2px #ff3b30);
+}
+
+.ny-tree-light.ny-gold {
+    fill: #ffd24a;
+    filter: drop-shadow(0 0 2px #ffd24a);
+}
+
+.ny-tree-light.ny-green {
+    fill: #3ee07a;
+    filter: drop-shadow(0 0 2px #3ee07a);
+}
+
+.ny-tree-light.ny-blue {
+    fill: #4dc3ff;
+    filter: drop-shadow(0 0 2px #4dc3ff);
+}
+
+.ny-tree-light.ny-warm {
+    fill: #fff1c2;
+    filter: drop-shadow(0 0 2px #fff1c2);
+}
+
+@keyframes ny-twinkle {
+    0%, 100% {
+        opacity: 1;
+        filter: brightness(1.45);
+    }
+
+    40% {
+        opacity: 0.22;
+        filter: brightness(0.55);
+    }
+
+    62% {
+        opacity: 1;
+        filter: brightness(1.2);
+    }
+
+    78% {
+        opacity: 0.38;
+        filter: brightness(0.7);
+    }
+}
+
+@keyframes ny-glow {
+    0%, 18%, 100% {
+        opacity: 1;
+    }
+
+    46% {
+        opacity: 0.18;
+    }
+
+    68% {
+        opacity: 0.92;
+    }
+
+    82% {
+        opacity: 0.35;
+    }
+}
+
+@keyframes ny-star {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .ny-garland {
+        height: 12px;
+    }
+
+    .ny-bulb {
+        width: 6px;
+        height: 7px;
+        margin-top: 3px;
+    }
+
+    .ny-bulb::before {
+        height: 3px;
+    }
+
+    .ny-bulb-slot:nth-child(4n + 2) .ny-bulb {
+        margin-top: 1px;
+    }
+
+    .ny-bulb-slot:nth-child(4n + 2) .ny-bulb::before {
+        height: 1px;
+    }
+
+    .ny-bulb-slot:nth-child(4n + 3) .ny-bulb {
+        margin-top: 5px;
+    }
+
+    .ny-bulb-slot:nth-child(4n + 3) .ny-bulb::before {
+        height: 5px;
+    }
+
+    .ny-tree-svg {
+        width: 96px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ny-bulb,
+    .ny-tree-light,
+    .ny-star {
+        animation: none;
+        opacity: 1;
+        filter: none;
+    }
+
+    .ny-tree-flake {
+        animation: none;
+        opacity: 0;
+    }
+}

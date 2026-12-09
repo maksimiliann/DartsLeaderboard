@@ -24,6 +24,7 @@ window.dartboardInput = (function () {
         let lastHitId = null;
         let busy = false;
         let player = null;
+        let holiday = false;
 
         function configure(options) {
             const nextPlayer = options.player ?? null;
@@ -40,6 +41,7 @@ window.dartboardInput = (function () {
             remaining = nextRemaining;
             disabled = Boolean(options.disabled);
             sectorInput = Boolean(options.sectorInput);
+            holiday = Boolean(options.holiday);
             if (!sectorInput) {
                 selected = null;
             }
@@ -140,6 +142,7 @@ window.dartboardInput = (function () {
             visit.push(dart);
             selected = null;
             lastHitId = dart.id;
+            spawnSnow(dart);
             if (remaining !== null) {
                 const result = evaluate(remaining, visit);
                 if (result === "bust") {
@@ -239,6 +242,49 @@ window.dartboardInput = (function () {
             }
 
             renderMarkers();
+        }
+
+        function spawnSnow(dart) {
+            if (!holiday || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                return;
+            }
+
+            const source = root.querySelector('[data-dart="' + dart.id + '"]');
+            const layer = root.querySelector(".snow-layer");
+            const svg = root.querySelector("svg.dartboard");
+            if (!source || !layer || !svg) {
+                return;
+            }
+
+            const same = visit.filter(function (item) { return item.id === dart.id; });
+            const position = markerPosition(source, same.length - 1, same.length);
+            const svgRect = svg.getBoundingClientRect();
+            const layerRect = layer.getBoundingClientRect();
+            const view = svg.viewBox.baseVal;
+            const width = view.width || 640;
+            const height = view.height || 640;
+            const x = (svgRect.left - layerRect.left) + ((position.x - view.x) / width) * svgRect.width;
+            const y = (svgRect.top - layerRect.top) + ((position.y - view.y) / height) * svgRect.height;
+
+            for (let i = 0; i < 11; i++) {
+                const flake = document.createElement("span");
+                flake.className = "snowflake";
+                const drift = (Math.random() - 0.5) * 36;
+                flake.style.left = x + "px";
+                flake.style.top = y + "px";
+                const size = 6 + Math.random() * 4;
+                flake.style.width = size + "px";
+                flake.style.height = size + "px";
+                flake.style.setProperty("--dx", drift.toFixed(1) + "px");
+                flake.style.setProperty("--dy", (16 + Math.random() * 30).toFixed(1) + "px");
+                flake.style.setProperty("--spin", ((Math.random() - 0.5) * 90).toFixed(0) + "deg");
+                flake.style.animationDuration = (1000 + Math.random() * 400) + "ms";
+                flake.style.animationDelay = (Math.random() * 120) + "ms";
+                layer.appendChild(flake);
+                const remove = function () { flake.remove(); };
+                flake.addEventListener("animationend", remove);
+                window.setTimeout(remove, 1900);
+            }
         }
 
         function renderMarkers() {
