@@ -51,7 +51,7 @@
 
 @if (!_loading)
 {
-    <ThrowHeatmap Players="_rows" Heatmap="_heatmap" PlayerChanged="ChangeHeatmapPlayer" />
+    <ThrowHeatmap Players="_rows" Heatmap="_heatmap" PlayerChanged="ChangeHeatmapPlayer" ModeChanged="ChangeHeatmapMode" />
 }
 
 @if (_unfinished.Count > 0)
@@ -90,24 +90,38 @@
     private bool _loading = true;
     private readonly SemaphoreSlim _heatmapGate = new(1, 1);
     private int _heatmapRequest;
+    private int? _heatmapPlayer;
+    private GameModeOption? _heatmapMode = GameModeOption.HighestTotal;
 
     protected override async Task OnInitializedAsync()
     {
         _rows = await LeaderboardService.ExecuteAsync();
         _records = await RecordsService.ExecuteAsync();
         _unfinished = await MatchListService.ExecuteAsync(MatchListFilter.InProgress);
-        _heatmap = await HeatmapService.ExecuteAsync(null);
+        _heatmap = await HeatmapService.ExecuteAsync(_heatmapPlayer, _heatmapMode);
         _loading = false;
     }
 
+    public Task ChangeHeatmapPlayer(int? playerId)
+    {
+        _heatmapPlayer = playerId;
+        return ReloadHeatmap();
+    }
+
+    public Task ChangeHeatmapMode(GameModeOption? mode)
+    {
+        _heatmapMode = mode;
+        return ReloadHeatmap();
+    }
+
     // Контекст БД в схеме цепи один, поэтому запросы карты идут строго по очереди.
-    public async Task ChangeHeatmapPlayer(int? playerId)
+    private async Task ReloadHeatmap()
     {
         var request = ++_heatmapRequest;
         await _heatmapGate.WaitAsync();
         try
         {
-            var heatmap = await HeatmapService.ExecuteAsync(playerId);
+            var heatmap = await HeatmapService.ExecuteAsync(_heatmapPlayer, _heatmapMode);
             if (request == _heatmapRequest)
             {
                 _heatmap = heatmap;

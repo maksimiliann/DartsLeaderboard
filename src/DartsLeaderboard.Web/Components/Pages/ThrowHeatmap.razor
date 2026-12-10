@@ -2,13 +2,20 @@
 
 <MudStack Spacing="2" Class="mb-6">
     <MudText Typo="Typo.h6">Тепловая карта</MudText>
-    <MudSelect T="int" Label="Игрок" Value="_playerId" ValueChanged="SelectPlayer" Style="max-width: 20rem">
-        <MudSelectItem T="int" Value="0">Все игроки</MudSelectItem>
-        @foreach (var player in Players)
-        {
-            <MudSelectItem T="int" Value="@player.PlayerId">@player.PlayerName</MudSelectItem>
-        }
-    </MudSelect>
+    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+        <MudSelect T="int" Label="Игрок" Value="_playerId" ValueChanged="SelectPlayer" Style="max-width: 20rem">
+            <MudSelectItem T="int" Value="0">Все игроки</MudSelectItem>
+            @foreach (var player in Players)
+            {
+                <MudSelectItem T="int" Value="@player.PlayerId">@player.PlayerName</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Label="Броски" Value="_mode" ValueChanged="SelectMode" Style="max-width: 16rem">
+            <MudSelectItem T="int" Value="0">Все</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)GameModeOption.HighestTotal)">Максимум</MudSelectItem>
+            <MudSelectItem T="int" Value="@((int)GameModeOption.X01)">x01</MudSelectItem>
+        </MudSelect>
+    </MudStack>
 
     @if (Heatmap.TotalDarts == 0)
     {
@@ -71,12 +78,15 @@
     ];
 
     private int _playerId;
+    private int _mode = (int)GameModeOption.HighestTotal;
 
     [Parameter] public IReadOnlyList<LeaderboardRowDto> Players { get; set; } = [];
 
     [Parameter] public ThrowHeatmapDto Heatmap { get; set; } = new(0, []);
 
     [Parameter] public EventCallback<int?> PlayerChanged { get; set; }
+
+    [Parameter] public EventCallback<GameModeOption?> ModeChanged { get; set; }
 
     private int MinCount => Heatmap.Zones.Min(zone => zone.Count);
 
@@ -90,6 +100,12 @@
     {
         _playerId = playerId;
         return PlayerChanged.InvokeAsync(playerId == 0 ? null : playerId);
+    }
+
+    public Task SelectMode(int mode)
+    {
+        _mode = mode;
+        return ModeChanged.InvokeAsync(mode == 0 ? null : (GameModeOption)mode);
     }
 
     private IEnumerable<HeatSlice> Slices

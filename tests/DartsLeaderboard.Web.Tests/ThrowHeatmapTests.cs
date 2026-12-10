@@ -89,4 +89,29 @@ public class ThrowHeatmapTests : BunitContext, IAsyncLifetime
         await component.InvokeAsync(() => component.Instance.SelectPlayer(0));
         Assert.Null(chosen);
     }
+
+    [Fact]
+    public async Task SelectMode_ReportsHighestTotalX01AndAll()
+    {
+        GameModeOption? chosen = GameModeOption.HighestTotal;
+        var reported = false;
+        var component = Render<ThrowHeatmap>(parameters => parameters
+            .Add(p => p.Heatmap, new ThrowHeatmapDto(0, []))
+            .Add(p => p.ModeChanged, (GameModeOption? mode) =>
+            {
+                chosen = mode;
+                reported = true;
+                return Task.CompletedTask;
+            }));
+
+        await component.InvokeAsync(() => component.Instance.SelectMode((int)GameModeOption.X01));
+        Assert.Equal(GameModeOption.X01, chosen);
+
+        await component.InvokeAsync(() => component.Instance.SelectMode((int)GameModeOption.HighestTotal));
+        Assert.Equal(GameModeOption.HighestTotal, chosen);
+
+        await component.InvokeAsync(() => component.Instance.SelectMode(0));
+        Assert.True(reported);
+        Assert.Null(chosen);
+    }
 }

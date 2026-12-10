@@ -35,7 +35,7 @@ internal sealed class StubWeeklyHighlightQueries : IWeeklyHighlightQueries
 
 internal sealed class StubThrowHeatmapQueries : IThrowHeatmapQueries
 {
-    public Task<ThrowHeatmapDto> GetAsync(int? playerId, CancellationToken cancellationToken) =>
+    public Task<ThrowHeatmapDto> GetAsync(int? playerId, GameModeOption? mode, CancellationToken cancellationToken) =>
         Task.FromResult(new ThrowHeatmapDto(0, Array.Empty<ThrowHeatmapZoneDto>()));
 }
 

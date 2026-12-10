@@ -45,11 +45,32 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
         var page = Render<Leaderboard>();
 
         Assert.Contains("Попаданий с зонами пока нет", page.Markup, StringComparison.Ordinal);
-        Assert.Equal(new int?[] { null }, _heatmap.Requests);
+        Assert.Equal([(null, GameModeOption.HighestTotal)], _heatmap.Requests);
 
         await page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(4));
 
-        Assert.Equal(new int?[] { null, 4 }, _heatmap.Requests);
+        Assert.Equal(
+            [(null, GameModeOption.HighestTotal), (4, GameModeOption.HighestTotal)],
+            _heatmap.Requests);
+    }
+
+    [Fact]
+    public async Task Heatmap_ModeChangeKeepsThePlayerAndRefetches()
+    {
+        var page = Render<Leaderboard>();
+
+        await page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(4));
+        await page.InvokeAsync(() => page.Instance.ChangeHeatmapMode(null));
+        await page.InvokeAsync(() => page.Instance.ChangeHeatmapMode(GameModeOption.X01));
+
+        Assert.Equal(
+            [
+                (null, GameModeOption.HighestTotal),
+                (4, GameModeOption.HighestTotal),
+                (4, null),
+                (4, GameModeOption.X01)
+            ],
+            _heatmap.Requests);
     }
 
     [Fact]
@@ -64,13 +85,21 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
         var second = page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(7));
         await Task.Delay(100);
 
-        Assert.Equal(new int?[] { null, 4 }, _heatmap.Requests);
+        Assert.Equal(
+            [(null, GameModeOption.HighestTotal), (4, GameModeOption.HighestTotal)],
+            _heatmap.Requests);
         Assert.False(second.IsCompleted);
 
         release.SetResult();
         await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.Equal(new int?[] { null, 4, 7 }, _heatmap.Requests);
+        Assert.Equal(
+            [
+                (null, GameModeOption.HighestTotal),
+                (4, GameModeOption.HighestTotal),
+                (7, GameModeOption.HighestTotal)
+            ],
+            _heatmap.Requests);
         Assert.Equal(1, _heatmap.MaxConcurrentQueries);
     }
 
@@ -84,7 +113,13 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
             () => page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(4)));
         await page.InvokeAsync(() => page.Instance.ChangeHeatmapPlayer(7));
 
-        Assert.Equal(new int?[] { null, 4, 7 }, _heatmap.Requests);
+        Assert.Equal(
+            [
+                (null, GameModeOption.HighestTotal),
+                (4, GameModeOption.HighestTotal),
+                (7, GameModeOption.HighestTotal)
+            ],
+            _heatmap.Requests);
     }
 
     private sealed class RecordingHeatmapQueries : IThrowHeatmapQueries
@@ -95,7 +130,7 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
         private bool _fail;
         private int _running;
 
-        public List<int?> Requests { get; } = [];
+        public List<(int? PlayerId, GameModeOption? Mode)> Requests { get; } = [];
         public int MaxConcurrentQueries { get; private set; }
         public Task FirstHeldStarted => _firstHeldStarted.Task;
 
@@ -103,9 +138,12 @@ public class LeaderboardTests : BunitContext, IAsyncLifetime
 
         public void FailNextQuery() => _fail = true;
 
-        public async Task<ThrowHeatmapDto> GetAsync(int? playerId, CancellationToken cancellationToken)
+        public async Task<ThrowHeatmapDto> GetAsync(
+            int? playerId,
+            GameModeOption? mode,
+            CancellationToken cancellationToken)
         {
-            Requests.Add(playerId);
+            Requests.Add((playerId, mode));
             var running = Interlocked.Increment(ref _running);
             MaxConcurrentQueries = Math.Max(MaxConcurrentQueries, running);
             try

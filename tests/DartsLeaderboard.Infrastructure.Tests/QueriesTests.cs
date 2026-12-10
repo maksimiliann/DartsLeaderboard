@@ -421,7 +421,7 @@ public class QueriesTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task ThrowHeatmap_GroupsZonesAndIgnoresStatusModeAndZonelessVisits()
+    public async Task ThrowHeatmap_CountsOnlyHighestTotalAndIgnoresStatusAndZonelessVisits()
     {
         await using var context = fixture.CreateContext();
         var players = new PlayerRepository(context);
@@ -432,25 +432,25 @@ public class QueriesTests(PostgresFixture fixture)
         await players.SaveChangesAsync(default);
 
         var matches = new MatchRepository(context);
-        var inProgress = Match.Start(MatchSettings.X01(301), new[] { anna.Id, boris.Id }, Now).Value!;
-        var finished = Match.Start(MatchSettings.X01(40), new[] { anna.Id, boris.Id }, Now).Value!;
+        var x01 = Match.Start(MatchSettings.X01(301), new[] { anna.Id, boris.Id }, Now).Value!;
+        var inProgress = Match.Start(MatchSettings.HighestTotal(5), new[] { anna.Id, boris.Id }, Now).Value!;
         var abandoned = Match.Start(MatchSettings.HighestTotal(5), new[] { anna.Id, boris.Id }, Now).Value!;
+        await matches.AddAsync(x01, default);
         await matches.AddAsync(inProgress, default);
-        await matches.AddAsync(finished, default);
         await matches.AddAsync(abandoned, default);
         await matches.SaveChangesAsync(default);
 
-        inProgress.RecordThrow(
+        x01.RecordThrow(
             [
                 new VisitDart(60, false, new DartZone(20, DartRing.Triple)),
                 new VisitDart(60, false, new DartZone(20, DartRing.Triple)),
                 new VisitDart(20, false, new DartZone(20, DartRing.Single))
             ],
             Now);
-        inProgress.RecordThrow(
+        x01.RecordThrow(
             [new VisitDart(0, false, new DartZone(5, DartRing.Miss))],
             Now);
-        finished.RecordThrow(
+        inProgress.RecordThrow(
             [new VisitDart(40, true, new DartZone(20, DartRing.Double))],
             Now);
         abandoned.RecordThrow(26, Now);
@@ -461,18 +461,26 @@ public class QueriesTests(PostgresFixture fixture)
         await matches.SaveChangesAsync(default);
 
         var queries = new ThrowHeatmapQueries(context);
-        var all = await queries.GetAsync(null, default);
-        var annaMap = await queries.GetAsync(anna.Id, default);
-        var nobody = await queries.GetAsync(-1, default);
+        var highest = await queries.GetAsync(null, GameModeOption.HighestTotal, default);
+        var x01Map = await queries.GetAsync(null, GameModeOption.X01, default);
+        var everyMode = await queries.GetAsync(null, null, default);
+        var annaMap = await queries.GetAsync(anna.Id, GameModeOption.HighestTotal, default);
+        var nobody = await queries.GetAsync(-1, GameModeOption.HighestTotal, default);
 
-        Assert.Equal(6, all.TotalDarts);
-        Assert.Equal(2, Count(all, 20, DartRingDto.Triple));
-        Assert.Equal(1, Count(all, 20, DartRingDto.Single));
-        Assert.Equal(1, Count(all, 5, DartRingDto.Miss));
-        Assert.Equal(1, Count(all, 20, DartRingDto.Double));
-        Assert.Equal(1, Count(all, 1, DartRingDto.Single));
-        Assert.Equal(4, annaMap.TotalDarts);
-        Assert.Equal(0, Count(annaMap, 5, DartRingDto.Miss));
+        Assert.Equal(2, highest.TotalDarts);
+        Assert.Equal(0, Count(highest, 20, DartRingDto.Triple));
+        Assert.Equal(0, Count(highest, 20, DartRingDto.Single));
+        Assert.Equal(0, Count(highest, 5, DartRingDto.Miss));
+        Assert.Equal(1, Count(highest, 20, DartRingDto.Double));
+        Assert.Equal(1, Count(highest, 1, DartRingDto.Single));
+        Assert.Equal(4, x01Map.TotalDarts);
+        Assert.Equal(2, Count(x01Map, 20, DartRingDto.Triple));
+        Assert.Equal(1, Count(x01Map, 20, DartRingDto.Single));
+        Assert.Equal(1, Count(x01Map, 5, DartRingDto.Miss));
+        Assert.Equal(6, everyMode.TotalDarts);
+        Assert.Equal(1, annaMap.TotalDarts);
+        Assert.Equal(1, Count(annaMap, 20, DartRingDto.Double));
+        Assert.Equal(0, Count(annaMap, 1, DartRingDto.Single));
         Assert.Equal(0, nobody.TotalDarts);
         Assert.Empty(nobody.Zones);
     }
